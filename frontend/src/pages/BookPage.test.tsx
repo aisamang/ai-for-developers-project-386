@@ -3,13 +3,18 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { eventTypeApiGet, eventTypeApiSlots } from '../api'
+import { bookingsApiCreate, eventTypeApiGet, eventTypeApiSlots } from '../api'
 import BookPage from './BookPage'
 
-vi.mock('../api', () => ({ eventTypeApiGet: vi.fn(), eventTypeApiSlots: vi.fn() }))
+vi.mock('../api', () => ({
+  bookingsApiCreate: vi.fn(),
+  eventTypeApiGet: vi.fn(),
+  eventTypeApiSlots: vi.fn(),
+}))
 
 const getMock = vi.mocked(eventTypeApiGet)
 const slotsMock = vi.mocked(eventTypeApiSlots)
+const createMock = vi.mocked(bookingsApiCreate)
 
 const eventType = { id: 'short', title: 'Короткий звонок', durationMinutes: 15 }
 
@@ -19,6 +24,7 @@ function renderPage() {
       <MemoryRouter initialEntries={['/book/short']}>
         <Routes>
           <Route path="/book/:id" element={<BookPage />} />
+          <Route path="/book/:id/confirmed" element={<div>Страница подтверждения</div>} />
         </Routes>
       </MemoryRouter>
     </MantineProvider>,
@@ -31,6 +37,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-11-30T05:00:00Z'))
   getMock.mockReset()
   slotsMock.mockReset()
+  createMock.mockReset()
   getMock.mockResolvedValue({ data: eventType } as never)
 })
 

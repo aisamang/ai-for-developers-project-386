@@ -6,6 +6,6 @@ import java.time.Instant;
 public record Slot(Instant startsAt, Instant endsAt) {
 
   boolean overlaps(Interval other) {
-    return startsAt.isBefore(other.endsAt()) && other.startsAt().isBefore(endsAt);
+    return new Interval(startsAt, endsAt).overlaps(other);
   }
 }

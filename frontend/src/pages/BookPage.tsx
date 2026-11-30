@@ -1,7 +1,20 @@
-import { Alert, Button, Container, Group, Loader, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  Container,
+  Group,
+  Loader,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core'
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
-import { eventTypeApiGet, eventTypeApiSlots } from '../api'
+import type { FormEvent } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { bookingsApiCreate, eventTypeApiGet, eventTypeApiSlots } from '../api'
 import type { EventType, Slot } from '../api'
 
 // День слота и границы окна считаются по поясу Владельца (см. GLOSSARY, ADR про слоты).
@@ -46,6 +59,12 @@ export default function BookPage() {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const [selectedStart, setSelectedStart] = useState<string | null>(null)
+  const [form, setForm] = useState({ guestName: '', guestEmail: '', comment: '' })
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const navigate = useNavigate()
 
   useEffect(() => {
     let cancelled = false
@@ -78,6 +97,59 @@ export default function BookPage() {
     setAttempt((n) => n + 1)
   }
 
+  const refreshSlots = async () => {
+    const result = await eventTypeApiSlots({ path: { id } })
+    const fresh = result.data
+    if (!fresh) return
+    setState((prev) => (prev.status === 'ready' ? { ...prev, slots: fresh } : prev))
+    setSelectedDay((day) =>
+      day && fresh.some((slot) => ownerDayKey(new Date(slot.startsAt)) === day)
+        ? day
+        : fresh[0]
+          ? ownerDayKey(new Date(fresh[0].startsAt))
+          : null,
+    )
+  }
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!selectedStart || submitting) return
+    setSubmitting(true)
+    setFormError(null)
+    setFieldErrors({})
+    try {
+      const result = await bookingsApiCreate({
+        body: {
+          eventTypeId: id,
+          startsAt: selectedStart,
+          guestName: form.guestName,
+          guestEmail: form.guestEmail,
+          ...(form.comment ? { comment: form.comment } : {}),
+        },
+      })
+      const status = result.response?.status
+      if (result.data) {
+        navigate(`/book/${id}/confirmed`, { state: { booking: result.data } })
+        return
+      }
+      if (status === 409) {
+        setFormError('Это время уже занято, выберите другое')
+        setSelectedStart(null)
+        await refreshSlots()
+      } else if (status === 400) {
+        const { startsAt, ...rest } = result.error?.fields ?? {}
+        setFieldErrors(rest)
+        setFormError(startsAt ?? null)
+      } else {
+        setFormError('Не удалось записаться, попробуйте ещё раз')
+      }
+    } catch {
+      setFormError('Не удалось записаться, попробуйте ещё раз')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <Container py="xl">
       {state.status === 'loading' && (
@@ -99,7 +171,47 @@ export default function BookPage() {
           {state.slots.length === 0 ? (
             <Text>Нет свободного времени в ближайшие 14 дней</Text>
           ) : (
-            <Slots slots={state.slots} selectedDay={selectedDay} onSelect={setSelectedDay} />
+            <Slots
+              slots={state.slots}
+              selectedDay={selectedDay}
+              onSelect={setSelectedDay}
+              selectedStart={selectedStart}
+              onPick={setSelectedStart}
+            />
+          )}
+          {state.slots.length > 0 && (
+            <form onSubmit={submit}>
+              <Stack>
+                <Title order={2}>Ваши данные</Title>
+                {formError && <Alert color="red">{formError}</Alert>}
+                <TextInput
+                  label="Имя"
+                  required
+                  maxLength={100}
+                  value={form.guestName}
+                  error={fieldErrors.guestName}
+                  onChange={(e) => setForm({ ...form, guestName: e.currentTarget.value })}
+                />
+                <TextInput
+                  label="Email"
+                  required
+                  type="email"
+                  value={form.guestEmail}
+                  error={fieldErrors.guestEmail}
+                  onChange={(e) => setForm({ ...form, guestEmail: e.currentTarget.value })}
+                />
+                <Textarea
+                  label="Комментарий"
+                  maxLength={500}
+                  value={form.comment}
+                  error={fieldErrors.comment}
+                  onChange={(e) => setForm({ ...form, comment: e.currentTarget.value })}
+                />
+                <Button type="submit" disabled={!selectedStart || submitting}>
+                  Записаться
+                </Button>
+              </Stack>
+            </form>
           )}
         </Stack>
       )}
@@ -111,10 +223,14 @@ function Slots({
   slots,
   selectedDay,
   onSelect,
+  selectedStart,
+  onPick,
 }: {
   slots: Slot[]
   selectedDay: string | null
   onSelect: (day: string) => void
+  selectedStart: string | null
+  onPick: (startsAt: string) => void
 }) {
   const [now] = useState(() => new Date())
   const slotsByDay = new Map<string, Slot[]>()
@@ -149,7 +265,11 @@ function Slots({
           <Text c="dimmed">Время указано в вашем часовом поясе: {browserTimeZone}</Text>
           <Group data-testid="times">
             {times.map((slot) => (
-              <Button key={slot.startsAt} variant="light">
+              <Button
+                key={slot.startsAt}
+                variant={slot.startsAt === selectedStart ? 'filled' : 'light'}
+                onClick={() => onPick(slot.startsAt)}
+              >
                 {timeFormat.format(new Date(slot.startsAt))}
               </Button>
             ))}

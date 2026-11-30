@@ -30,7 +30,23 @@ public class SlotCalculator {
     Instant windowEnd =
         today.plusDays(properties.windowDays()).atStartOfDay(properties.timezone()).toInstant();
     List<Interval> booked = bookedIntervals.between(windowStart, windowEnd);
+    return candidates(durationMinutes).stream()
+        .filter(slot -> booked.stream().noneMatch(slot::overlaps))
+        .toList();
+  }
 
+  /**
+   * Попадает ли начало в сетку Слотов (окно, рабочие часы, шаг, будущее) для длительности, без
+   * учёта занятости.
+   */
+  public boolean isOnGrid(Instant startsAt, int durationMinutes) {
+    return candidates(durationMinutes).stream().anyMatch(slot -> slot.startsAt().equals(startsAt));
+  }
+
+  /** Все Слоты сетки в будущем, без учёта занятости. */
+  private List<Slot> candidates(int durationMinutes) {
+    Instant now = clock.instant();
+    LocalDate today = now.atZone(properties.timezone()).toLocalDate();
     List<Slot> slots = new ArrayList<>();
     for (int day = 0; day < properties.windowDays(); day++) {
       LocalDate date = today.plusDays(day);
@@ -41,7 +57,7 @@ public class SlotCalculator {
       ZonedDateTime start = date.atTime(properties.workStart()).atZone(properties.timezone());
       while (!start.plusMinutes(durationMinutes).isAfter(workEnd)) {
         Slot slot = new Slot(start.toInstant(), start.plusMinutes(durationMinutes).toInstant());
-        if (slot.startsAt().isAfter(now) && booked.stream().noneMatch(slot::overlaps)) {
+        if (slot.startsAt().isAfter(now)) {
           slots.add(slot);
         }
         start = start.plusMinutes(properties.slotStepMinutes());

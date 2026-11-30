@@ -88,3 +88,33 @@ interface EventTypeApi {
   @get
   slots(@path id: string): Slot[] | NotFound;
 }
+
+model CreateBooking {
+  eventTypeId: string;
+  startsAt: utcDateTime;
+
+  @maxLength(100)
+  guestName: string;
+
+  guestEmail: string;
+
+  @maxLength(500)
+  comment?: string;
+}
+
+model Booking {
+  id: string;
+  eventTypeId: string;
+  eventType: EventType;
+  startsAt: utcDateTime;
+  endsAt: utcDateTime;
+  guestName: string;
+  guestEmail: string;
+  comment?: string;
+}
+
+@route("/api/bookings")
+@tag("Guest")
+interface BookingsApi {
+  @post create(@body booking: CreateBooking): Created<Booking> | BadRequest | NotFound | Conflict;
+}
