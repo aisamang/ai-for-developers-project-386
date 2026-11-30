@@ -20,6 +20,8 @@
 ## Правила
 
 - Коммиты — Conventional Commits (`feat:`, `fix:`, `chore:` …); git-хук `commit-msg` (hk) отклоняет остальные.
+- Коммит реализации ссылается на тикет, который он закрывает: `feat: запись на свободный слот (#12)`.
+- Генерируемые пути (`frontend/src/api`, `typespec/tsp-output`) не править руками: меняем `typespec/main.tsp`, затем `mise run generate`.
 - Не редактировать и не удалять `.github/workflows/hexlet-check.yml`.
 - Версии инструментов менять только в `mise.toml`.
 
