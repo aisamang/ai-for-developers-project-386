@@ -8,6 +8,7 @@ import App from '../../App'
 vi.mock('../../api', () => ({
   eventTypesApiList: () => Promise.resolve({ data: [] }),
   adminEventTypesApiCreate: vi.fn(),
+  adminBookingsApiList: () => Promise.resolve({ data: [] }),
 }))
 
 function renderAt(path: string) {
