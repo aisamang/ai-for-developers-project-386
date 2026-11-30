@@ -38,3 +38,32 @@ model EventType {
 interface EventTypesApi {
   @get list(): EventType[];
 }
+
+model Error {
+  code: string;
+  message: string;
+  fields?: Record<string>;
+}
+
+model Created<T> {
+  @statusCode _: 201;
+  @body body: T;
+}
+
+@error
+model BadRequest {
+  @statusCode _: 400;
+  @body body: Error;
+}
+
+@error
+model Conflict {
+  @statusCode _: 409;
+  @body body: Error;
+}
+
+@route("/api/admin/event-types")
+@tag("Admin")
+interface AdminEventTypesApi {
+  @post create(@body eventType: EventType): Created<EventType> | BadRequest | Conflict;
+}
