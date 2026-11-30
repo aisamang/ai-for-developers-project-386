@@ -25,3 +25,17 @@ test('home page shows the title and leads to the catalog', async () => {
   await userEvent.click(screen.getByRole('link', { name: 'Записаться' }))
   expect(await screen.findByText('Пока нет доступных встреч')).toBeTruthy()
 })
+
+test('home page explains how booking works in three steps with both durations', () => {
+  renderAt('/')
+  expect(screen.getByRole('heading', { name: 'Как это работает' })).toBeTruthy()
+  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  expect(screen.getByText(/15 и 30 минут/)).toBeTruthy()
+})
+
+test('unknown address shows the not-found page with a link home', async () => {
+  renderAt('/nowhere')
+  expect(screen.getByRole('heading', { name: 'Страница не найдена' })).toBeTruthy()
+  await userEvent.click(screen.getByRole('link', { name: 'На главную' }))
+  expect(screen.getByText('Календарь звонков')).toBeTruthy()
+})

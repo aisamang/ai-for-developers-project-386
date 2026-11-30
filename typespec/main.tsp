@@ -39,20 +39,39 @@ interface EventTypesApi {
   @get list(): EventType[];
 }
 
-model FieldError {
-  field: string;
-  message: string;
-}
-
 model Error {
   code: string;
   message: string;
-  fields?: FieldError[];
+  fields?: Record<string>;
 }
 
-model NotFoundError {
+model Created<T> {
+  @statusCode _: 201;
+  @body body: T;
+}
+
+@error
+model BadRequest {
+  @statusCode _: 400;
+  @body body: Error;
+}
+
+@error
+model NotFound {
   @statusCode _: 404;
   @body body: Error;
+}
+
+@error
+model Conflict {
+  @statusCode _: 409;
+  @body body: Error;
+}
+
+@route("/api/admin/event-types")
+@tag("Admin")
+interface AdminEventTypesApi {
+  @post create(@body eventType: EventType): Created<EventType> | BadRequest | Conflict;
 }
 
 model Slot {
@@ -63,9 +82,9 @@ model Slot {
 @route("/api/event-types/{id}")
 @tag("Guest")
 interface EventTypeApi {
-  @get get(@path id: string): EventType | NotFoundError;
+  @get get(@path id: string): EventType | NotFound;
 
   @route("slots")
   @get
-  slots(@path id: string): Slot[] | NotFoundError;
+  slots(@path id: string): Slot[] | NotFound;
 }

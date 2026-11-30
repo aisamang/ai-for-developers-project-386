@@ -24,4 +24,9 @@ class InMemoryEventTypeRepository implements EventTypeRepository {
   public void save(EventType eventType) {
     byId.put(eventType.id(), eventType);
   }
+
+  @Override
+  public boolean saveIfAbsent(EventType eventType) {
+    return byId.putIfAbsent(eventType.id(), eventType) == null;
+  }
 }

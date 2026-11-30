@@ -9,4 +9,7 @@ public interface EventTypeRepository {
   java.util.Optional<EventType> findById(String id);
 
   void save(EventType eventType);
+
+  /** Сохраняет Тип встречи, если id свободен; иначе возвращает false. */
+  boolean saveIfAbsent(EventType eventType);
 }
