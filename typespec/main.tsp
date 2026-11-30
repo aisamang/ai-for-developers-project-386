@@ -22,6 +22,7 @@ enum DurationMinutes {
 
 model EventType {
   @pattern("^[a-z0-9]+(-[a-z0-9]+)*$")
+  @maxLength(64)
   id: string;
 
   @maxLength(100)

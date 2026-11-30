@@ -41,6 +41,7 @@ test('shows event type, date, time and guest name from router state', () => {
   expect(screen.getByText(/2 декабря/)).toBeTruthy()
   expect(screen.getByText(/11:15/)).toBeTruthy()
   expect(screen.getByText(/Анна/)).toBeTruthy()
+  expect(screen.getByText(/Asia\/Yekaterinburg/)).toBeTruthy()
 })
 
 test('redirects to the catalog without router state', () => {

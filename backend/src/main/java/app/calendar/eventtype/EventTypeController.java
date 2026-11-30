@@ -6,8 +6,6 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,7 +30,7 @@ class EventTypeController {
   @PostMapping("/api/admin/event-types")
   ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
     Map<String, String> fields = new LinkedHashMap<>();
-    String id = text(body, "id", fields, 0, true);
+    String id = text(body, "id", fields, 64, true);
     String title = text(body, "title", fields, 100, true);
     String description = text(body, "description", fields, 500, false);
     if (id != null && !SLUG.matcher(id).matches()) {
@@ -75,10 +73,5 @@ class EventTypeController {
       return null;
     }
     return s;
-  }
-
-  @ExceptionHandler(HttpMessageNotReadableException.class)
-  ResponseEntity<ApiError> unreadable() {
-    return ResponseEntity.badRequest().body(ApiError.validation(null));
   }
 }

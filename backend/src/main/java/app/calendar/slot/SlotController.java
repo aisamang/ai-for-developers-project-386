@@ -1,8 +1,8 @@
 package app.calendar.slot;
 
+import app.calendar.eventtype.ApiError;
 import app.calendar.eventtype.EventType;
 import app.calendar.eventtype.EventTypeRepository;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
@@ -13,10 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class SlotController {
-
-  /** Тело ошибки 4xx по контракту. */
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  record ApiError(String code, String message) {}
 
   private final EventTypeRepository eventTypes;
   private final SlotCalculator calculator;
@@ -46,6 +42,6 @@ class SlotController {
 
   private ResponseEntity<ApiError> notFound() {
     return ResponseEntity.status(HttpStatus.NOT_FOUND)
-        .body(new ApiError("not_found", "Тип встречи не найден"));
+        .body(ApiError.of("not_found", "Тип встречи не найден"));
   }
 }

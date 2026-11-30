@@ -68,6 +68,7 @@ export default function AdminBookingsPage() {
                   <Text>{dateTimeFormat.format(new Date(booking.startsAt))}</Text>
                   <Text>{booking.guestName}</Text>
                   <Text c="dimmed">{booking.guestEmail}</Text>
+                  {booking.comment && <Text>{booking.comment}</Text>}
                 </Stack>
               </Card>
             </List.Item>

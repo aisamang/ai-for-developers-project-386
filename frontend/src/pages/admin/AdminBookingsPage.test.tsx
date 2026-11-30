@@ -31,6 +31,7 @@ const bookings = [
     endsAt: '2026-12-01T07:15:00Z',
     guestName: 'Анна',
     guestEmail: 'anna@example.com',
+    comment: 'Обсудим проект',
   },
   {
     id: 'b2',
@@ -56,6 +57,7 @@ test('lists bookings in the given order with event type, date and time, guest na
   expect(first.getByText('Короткий звонок')).toBeTruthy()
   expect(first.getByText('Анна')).toBeTruthy()
   expect(first.getByText('anna@example.com')).toBeTruthy()
+  expect(first.getByText('Обсудим проект')).toBeTruthy()
   const expected = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
     month: 'long',
@@ -65,6 +67,7 @@ test('lists bookings in the given order with event type, date and time, guest na
   }).format(new Date('2026-12-01T07:00:00Z'))
   expect(first.getByText(expected)).toBeTruthy()
   expect(within(rows[1]).getByText('Длинный звонок')).toBeTruthy()
+  expect(within(rows[1]).queryByText('Обсудим проект')).toBeNull()
 })
 
 test('shows empty state', async () => {

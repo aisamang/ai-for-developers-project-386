@@ -52,18 +52,21 @@ test('shows loading indicator while data is loading', () => {
   expect(screen.getByText('Загрузка…')).toBeTruthy()
 })
 
-test('lists the 14 days of the window and disables days without slots', async () => {
+test('lists days from the slots response and disables days without slots in between', async () => {
   slotsMock.mockResolvedValue({
-    data: [{ startsAt: '2026-12-02T06:00:00Z', endsAt: '2026-12-02T06:15:00Z' }],
+    data: [
+      { startsAt: '2026-12-02T06:00:00Z', endsAt: '2026-12-02T06:15:00Z' },
+      { startsAt: '2026-12-05T06:00:00Z', endsAt: '2026-12-05T06:15:00Z' },
+    ],
   } as never)
   renderPage()
   expect(await screen.findByText('Короткий звонок')).toBeTruthy()
 
   const days = screen.getAllByRole('button', { name: /^\d{1,2} / })
-  expect(days).toHaveLength(14)
+  expect(days).toHaveLength(4)
   const enabled = days.filter((d) => !(d as HTMLButtonElement).disabled)
-  expect(enabled).toHaveLength(1)
-  expect(enabled[0].textContent).toContain('2 дек')
+  expect(enabled.map((d) => d.textContent)).toEqual([expect.stringContaining('2 дек'), expect.stringContaining('5 дек')])
+  expect(screen.getByText(/по московскому времени/)).toBeTruthy()
 })
 
 test('shows times of the selected day in the browser time zone with its label', async () => {
