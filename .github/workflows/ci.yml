@@ -1,0 +1,22 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - '**'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
+
+      - name: Install dependencies
+        run: |
+          pnpm --dir typespec install --frozen-lockfile
+          pnpm --dir frontend install --frozen-lockfile
+
+      - name: Check
+        run: mise run check

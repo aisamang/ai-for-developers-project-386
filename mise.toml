@@ -1,0 +1,57 @@
+[settings]
+experimental = true
+
+[tools]
+java = "temurin-21.0.13+9.0.LTS"
+node = "24.22.3"
+pnpm = "12.24.0"
+hk = "2.14.0"
+pitchfork = "2.36.0"
+
+[tasks.install]
+description = "Install dependencies and git hooks"
+run = [
+  "pnpm --dir typespec install --frozen-lockfile",
+  "pnpm --dir frontend install --frozen-lockfile",
+  "hk install",
+]
+
+[tasks.generate]
+description = "TypeSpec -> OpenAPI -> frontend SDK"
+run = [
+  "pnpm --dir typespec build",
+  "pnpm --dir frontend generate",
+]
+
+[tasks.lint]
+description = "Run all linters"
+depends = ["generate"]
+run = [
+  "pnpm --dir frontend lint",
+  "cd backend && ./gradlew spotlessCheck",
+]
+
+[tasks.typecheck]
+description = "Type-check the frontend"
+depends = ["generate"]
+run = "pnpm --dir frontend typecheck"
+
+[tasks.test]
+description = "Run smoke tests"
+depends = ["generate"]
+run = [
+  "pnpm --dir frontend test",
+  "cd backend && ./gradlew test",
+]
+
+[tasks.check]
+description = "All checks (same as CI)"
+depends = ["lint", "typecheck", "test"]
+
+[daemons.backend]
+run = "cd backend && exec ./gradlew bootRun"
+ready_port = 8080
+
+[daemons.frontend]
+run = "exec pnpm --dir frontend dev --port 5173 --strictPort"
+ready_port = 5173
