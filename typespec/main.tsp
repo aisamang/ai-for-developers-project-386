@@ -118,3 +118,9 @@ model Booking {
 interface BookingsApi {
   @post create(@body booking: CreateBooking): Created<Booking> | BadRequest | NotFound | Conflict;
 }
+
+@route("/api/admin/bookings")
+@tag("Admin")
+interface AdminBookingsApi {
+  @get list(): Booking[];
+}
