@@ -147,3 +147,49 @@ test('shows a generic error when the request fails and re-enables the button', a
   expect(await screen.findByText('Не удалось записаться, попробуйте ещё раз')).toBeTruthy()
   expect(submitButton().disabled).toBe(false)
 })
+
+test('on conflict the message stays even when the slots refresh fails', async () => {
+  slotsMock.mockResolvedValueOnce(twoSlots as never)
+  createMock.mockResolvedValue({
+    error: { code: 'slot_taken', message: 'Это время уже занято, выберите другое' },
+    response: { status: 409 },
+  } as never)
+  renderPage()
+  await pickTime()
+  await userEvent.type(screen.getByLabelText(/^Имя/), 'Анна')
+  await userEvent.type(screen.getByLabelText(/^Email/), 'anna@example.com')
+  slotsMock.mockRejectedValueOnce(new Error('network'))
+  await userEvent.click(submitButton())
+
+  expect(await screen.findByText('Это время уже занято, выберите другое')).toBeTruthy()
+  expect(screen.queryByText('Не удалось записаться, попробуйте ещё раз')).toBeNull()
+})
+
+test('on a 400 shows every field error, clears a stale start and refetches slots', async () => {
+  slotsMock.mockResolvedValueOnce(twoSlots as never)
+  createMock.mockResolvedValue({
+    error: {
+      code: 'validation_error',
+      message: 'Проверьте правильность заполнения полей',
+      fields: {
+        startsAt: 'Это время недоступно для записи',
+        eventTypeId: 'Обязательное поле',
+        guestEmail: 'Введите корректный email',
+      },
+    },
+    response: { status: 400 },
+  } as never)
+  renderPage()
+  await pickTime()
+  await userEvent.type(screen.getByLabelText(/^Имя/), 'Анна')
+  await userEvent.type(screen.getByLabelText(/^Email/), 'anna@example.com')
+  slotsMock.mockResolvedValueOnce({ data: [twoSlots.data[0]] } as never)
+  await userEvent.click(submitButton())
+
+  expect(await screen.findByText(/Это время недоступно для записи/)).toBeTruthy()
+  expect(screen.getByText(/Обязательное поле/)).toBeTruthy()
+  expect(screen.getByText('Введите корректный email')).toBeTruthy()
+  expect(slotsMock).toHaveBeenCalledTimes(2)
+  expect(within(screen.getByTestId('times')).queryByText('11:15')).toBeNull()
+  expect(submitButton().disabled).toBe(true)
+})

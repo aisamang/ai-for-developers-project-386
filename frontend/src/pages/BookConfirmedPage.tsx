@@ -5,6 +5,8 @@ import type { Booking } from '../api'
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
 const timeFormat = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
 
+const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+
 export default function BookConfirmedPage() {
   const state = useLocation().state as { booking?: Booking } | null
   const booking = state?.booking
@@ -19,6 +21,7 @@ export default function BookConfirmedPage() {
         <Text>
           {dateFormat.format(start)}, {timeFormat.format(start)}
         </Text>
+        <Text c="dimmed">Время указано в вашем часовом поясе: {browserTimeZone()}</Text>
         <Text>Имя: {booking.guestName}</Text>
         <Anchor component={Link} to="/book">
           Записаться ещё

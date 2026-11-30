@@ -11,16 +11,12 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { bookingsApiCreate, eventTypeApiGet, eventTypeApiSlots } from '../api'
 import type { EventType, Slot } from '../api'
-
-// День слота и границы окна считаются по поясу Владельца (см. GLOSSARY, ADR про слоты).
-const OWNER_TIME_ZONE = 'Europe/Moscow'
-const WINDOW_DAYS = 14
-const DAY_MS = 24 * 60 * 60 * 1000
+import { OWNER_ZONE_LABEL, WINDOW_DAYS, dayLabel, daysBetween, ownerDayKey } from '../calendar'
 
 type State =
   | { status: 'loading' }
@@ -28,29 +24,8 @@ type State =
   | { status: 'not-found' }
   | { status: 'ready'; eventType: EventType; slots: Slot[] }
 
-const dayKeyFormat = new Intl.DateTimeFormat('en-CA', { timeZone: OWNER_TIME_ZONE })
-
-function ownerDayKey(date: Date): string {
-  return dayKeyFormat.format(date)
-}
-
-function windowDays(now: Date): string[] {
-  return Array.from({ length: WINDOW_DAYS }, (_, i) => ownerDayKey(new Date(now.getTime() + i * DAY_MS)))
-}
-
-function dayLabel(key: string): { date: string; weekday: string } {
-  const noon = new Date(`${key}T12:00:00+03:00`)
-  return {
-    date: new Intl.DateTimeFormat('ru-RU', {
-      timeZone: OWNER_TIME_ZONE,
-      day: 'numeric',
-      month: 'short',
-    }).format(noon),
-    weekday: new Intl.DateTimeFormat('ru-RU', { timeZone: OWNER_TIME_ZONE, weekday: 'short' }).format(
-      noon,
-    ),
-  }
-}
+// Поля, у которых есть собственный input; остальные ошибки показываются общим сообщением.
+const INPUT_FIELDS = ['guestName', 'guestEmail', 'comment']
 
 const timeFormat = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
 
@@ -65,6 +40,13 @@ export default function BookPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const navigate = useNavigate()
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -97,18 +79,22 @@ export default function BookPage() {
     setAttempt((n) => n + 1)
   }
 
+  // Ошибка обновления не должна затирать сообщение, ради которого оно вызвано.
   const refreshSlots = async () => {
-    const result = await eventTypeApiSlots({ path: { id } })
-    const fresh = result.data
-    if (!fresh) return
-    setState((prev) => (prev.status === 'ready' ? { ...prev, slots: fresh } : prev))
-    setSelectedDay((day) =>
-      day && fresh.some((slot) => ownerDayKey(new Date(slot.startsAt)) === day)
-        ? day
-        : fresh[0]
-          ? ownerDayKey(new Date(fresh[0].startsAt))
-          : null,
-    )
+    try {
+      const fresh = (await eventTypeApiSlots({ path: { id } })).data
+      if (!fresh || !mounted.current) return
+      setState((prev) => (prev.status === 'ready' ? { ...prev, slots: fresh } : prev))
+      setSelectedDay((day) =>
+        day && fresh.some((slot) => ownerDayKey(new Date(slot.startsAt)) === day)
+          ? day
+          : fresh[0]
+            ? ownerDayKey(new Date(fresh[0].startsAt))
+            : null,
+      )
+    } catch {
+      // оставляем прежний список; Гость может повторить попытку
+    }
   }
 
   const submit = async (event: FormEvent) => {
@@ -137,9 +123,19 @@ export default function BookPage() {
         setSelectedStart(null)
         await refreshSlots()
       } else if (status === 400) {
-        const { startsAt, ...rest } = result.error?.fields ?? {}
-        setFieldErrors(rest)
-        setFormError(startsAt ?? null)
+        const fields = result.error?.fields ?? {}
+        const own: Record<string, string> = {}
+        const general: string[] = []
+        for (const [name, message] of Object.entries(fields)) {
+          if (INPUT_FIELDS.includes(name)) own[name] = message
+          else general.push(message)
+        }
+        setFieldErrors(own)
+        setFormError(general.length > 0 ? general.join('. ') : (result.error?.message ?? null))
+        if ('startsAt' in fields) {
+          setSelectedStart(null)
+          await refreshSlots()
+        }
       } else {
         setFormError('Не удалось записаться, попробуйте ещё раз')
       }
@@ -169,7 +165,7 @@ export default function BookPage() {
           <Title order={1}>{state.eventType.title}</Title>
           <Text c="dimmed">{state.eventType.durationMinutes} мин</Text>
           {state.slots.length === 0 ? (
-            <Text>Нет свободного времени в ближайшие 14 дней</Text>
+            <Text>Нет свободного времени в ближайшие {WINDOW_DAYS} дней</Text>
           ) : (
             <Slots
               slots={state.slots}
@@ -232,20 +228,24 @@ function Slots({
   selectedStart: string | null
   onPick: (startsAt: string) => void
 }) {
-  const [now] = useState(() => new Date())
   const slotsByDay = new Map<string, Slot[]>()
   for (const slot of slots) {
     const key = ownerDayKey(new Date(slot.startsAt))
     slotsByDay.set(key, [...(slotsByDay.get(key) ?? []), slot])
   }
+  // Сервер отдаёт только свободные слоты, поэтому пустые дни показываем между первым и последним
+  // днём со слотами; крайние пустые дни окна ответом не выражаются.
+  const dayKeys = [...slotsByDay.keys()].sort()
+  const days = daysBetween(dayKeys[0], dayKeys[dayKeys.length - 1]).slice(0, WINDOW_DAYS)
   const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const times = selectedDay ? (slotsByDay.get(selectedDay) ?? []) : []
 
   return (
     <>
       <Title order={2}>Выберите день</Title>
+      <Text c="dimmed">Дни указаны {OWNER_ZONE_LABEL}</Text>
       <SimpleGrid cols={{ base: 2, sm: 4, md: 7 }}>
-        {windowDays(now).map((key) => {
+        {days.map((key) => {
           const { date, weekday } = dayLabel(key)
           return (
             <Button
