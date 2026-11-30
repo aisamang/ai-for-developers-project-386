@@ -1,20 +1,12 @@
-import { Container, Text, Title } from '@mantine/core'
-import { useEffect, useState } from 'react'
-import { healthApiCheck } from './api'
+import { Route, Routes } from 'react-router'
+import CatalogPage from './pages/CatalogPage'
+import HomePage from './pages/HomePage'
 
 export default function App() {
-  const [status, setStatus] = useState('loading')
-
-  useEffect(() => {
-    healthApiCheck()
-      .then(({ data }) => setStatus(data?.status ?? 'error'))
-      .catch(() => setStatus('error'))
-  }, [])
-
   return (
-    <Container py="xl">
-      <Title order={1}>Календарь звонков</Title>
-      <Text>API: {status}</Text>
-    </Container>
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/book" element={<CatalogPage />} />
+    </Routes>
   )
 }
