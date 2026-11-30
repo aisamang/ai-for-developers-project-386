@@ -57,6 +57,12 @@ model BadRequest {
 }
 
 @error
+model NotFound {
+  @statusCode _: 404;
+  @body body: Error;
+}
+
+@error
 model Conflict {
   @statusCode _: 409;
   @body body: Error;
@@ -66,4 +72,19 @@ model Conflict {
 @tag("Admin")
 interface AdminEventTypesApi {
   @post create(@body eventType: EventType): Created<EventType> | BadRequest | Conflict;
+}
+
+model Slot {
+  startsAt: utcDateTime;
+  endsAt: utcDateTime;
+}
+
+@route("/api/event-types/{id}")
+@tag("Guest")
+interface EventTypeApi {
+  @get get(@path id: string): EventType | NotFound;
+
+  @route("slots")
+  @get
+  slots(@path id: string): Slot[] | NotFound;
 }

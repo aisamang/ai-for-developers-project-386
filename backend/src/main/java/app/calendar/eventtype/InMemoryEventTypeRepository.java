@@ -16,6 +16,11 @@ class InMemoryEventTypeRepository implements EventTypeRepository {
   }
 
   @Override
+  public java.util.Optional<EventType> findById(String id) {
+    return java.util.Optional.ofNullable(byId.get(id));
+  }
+
+  @Override
   public void save(EventType eventType) {
     byId.put(eventType.id(), eventType);
   }

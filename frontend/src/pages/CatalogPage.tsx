@@ -1,5 +1,6 @@
 import { Alert, Button, Card, Container, Group, Loader, Stack, Text, Title } from '@mantine/core'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { eventTypesApiList } from '../api'
 import type { EventType } from '../api'
 
@@ -54,7 +55,7 @@ export default function CatalogPage() {
       {state.status === 'ready' && state.eventTypes.length > 0 && (
         <Stack>
           {state.eventTypes.map((eventType) => (
-            <Card key={eventType.id} withBorder>
+            <Card key={eventType.id} withBorder component={Link} to={`/book/${eventType.id}`}>
               <Title order={3}>{eventType.title}</Title>
               {eventType.description && <Text>{eventType.description}</Text>}
               <Text c="dimmed">{eventType.durationMinutes} мин</Text>

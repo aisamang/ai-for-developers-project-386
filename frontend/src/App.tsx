@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import BookPage from './pages/BookPage'
 import AdminEventTypesPage from './pages/admin/AdminEventTypesPage'
 import AdminLayout from './pages/admin/AdminLayout'
 import CatalogPage from './pages/CatalogPage'
@@ -10,6 +11,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/book" element={<CatalogPage />} />
+      <Route path="/book/:id" element={<BookPage />} />
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={null} />
         <Route path="event-types" element={<AdminEventTypesPage />} />
