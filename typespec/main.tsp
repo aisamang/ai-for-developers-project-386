@@ -38,3 +38,34 @@ model EventType {
 interface EventTypesApi {
   @get list(): EventType[];
 }
+
+model FieldError {
+  field: string;
+  message: string;
+}
+
+model Error {
+  code: string;
+  message: string;
+  fields?: FieldError[];
+}
+
+model NotFoundError {
+  @statusCode _: 404;
+  @body body: Error;
+}
+
+model Slot {
+  startsAt: utcDateTime;
+  endsAt: utcDateTime;
+}
+
+@route("/api/event-types/{id}")
+@tag("Guest")
+interface EventTypeApi {
+  @get get(@path id: string): EventType | NotFoundError;
+
+  @route("slots")
+  @get
+  slots(@path id: string): Slot[] | NotFoundError;
+}
