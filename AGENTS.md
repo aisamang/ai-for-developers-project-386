@@ -9,6 +9,7 @@
 - `mise run check` — все проверки (линтеры, типы, дымовые тесты); то же запускает CI
 - `mise run lint | typecheck | test | e2e | generate` — по отдельности; `e2e` — браузерные сценарии Playwright (первый раз: `mise run install` ставит Chromium; сервер :8081 и фронтенд :5174 поднимаются на время теста, `mise daemons` на :8080/:5173 не мешают)
 - `mise daemons start` / `stop` / `status` — backend (:8080) и frontend (:5173)
+- Docker (всё приложение в одном контейнере): `docker build -t calendar:local .` и `docker run --rm -e PORT=8123 -p 8123:8123 calendar:local` (PORT по умолчанию 8080; демо-Типы `short`/`long` создаёт `CALENDAR_SEED_EVENT_TYPES=true`, по умолчанию в образе)
 
 ## Устройство
 
