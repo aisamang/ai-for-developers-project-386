@@ -10,7 +10,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    globalSetup: ['src/test-global-setup.ts'],
+    globalSetup: ['test-global-setup.ts'],
     setupFiles: ['src/test-setup.ts'],
   },
 })
