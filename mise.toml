@@ -13,6 +13,8 @@ description = "Install dependencies and git hooks"
 run = [
   "pnpm --dir typespec install --frozen-lockfile",
   "pnpm --dir frontend install --frozen-lockfile",
+  "pnpm --dir e2e install --frozen-lockfile",
+  "pnpm --dir e2e exec playwright install chromium",
   "hk install",
 ]
 
@@ -28,6 +30,7 @@ description = "Run all linters"
 depends = ["generate"]
 run = [
   "pnpm --dir frontend lint",
+  "pnpm --dir e2e typecheck",
   "cd backend && ./gradlew spotlessCheck",
 ]
 
@@ -44,9 +47,16 @@ run = [
   "cd backend && ./gradlew test",
 ]
 
+[tasks.e2e]
+description = "Browser scenarios (Playwright); starts backend :8081 and frontend :5174 for the run"
+depends = ["generate"]
+run = "pnpm --dir e2e test"
+
 [tasks.check]
 description = "All checks (same as CI)"
 depends = ["lint", "typecheck", "test"]
+# e2e after the Gradle tests: bootRun and test must not share the build dir concurrently
+run = "mise run e2e"
 
 [daemons.backend]
 run = "cd backend && exec ./gradlew bootRun"

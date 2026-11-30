@@ -7,7 +7,7 @@
 Окружение — mise (версии в `mise.toml`). Установка: `mise install && mise run install`.
 
 - `mise run check` — все проверки (линтеры, типы, дымовые тесты); то же запускает CI
-- `mise run lint | typecheck | test | generate` — по отдельности
+- `mise run lint | typecheck | test | e2e | generate` — по отдельности; `e2e` — браузерные сценарии Playwright (первый раз: `mise run install` ставит Chromium; сервер :8081 и фронтенд :5174 поднимаются на время теста, `mise daemons` на :8080/:5173 не мешают)
 - `mise daemons start` / `stop` / `status` — backend (:8080) и frontend (:5173)
 
 ## Устройство
@@ -15,6 +15,8 @@
 - `typespec/` — контракт API; `main.tsp` → `tsp-output/openapi.yaml`. Источник истины для API.
 - `frontend/` — Vite + React + Mantine, тесты Vitest, линтер oxlint. SDK в `src/api` генерируется из OpenAPI (не в git, не править руками).
 - `backend/` — Spring Boot + Gradle, тесты JUnit, форматирование Spotless (`./gradlew spotlessApply`). Сервер пишется вручную по контракту.
+- `e2e/` — самостоятельный пакет Playwright (`@playwright/test`, свой lockfile); запускает настоящие backend (профиль `dev`, время фиксируется `calendar.fixed-now`) и frontend, без моков API. Отчёт: `e2e/playwright-report`.
+- `calendar.fixed-now` (ISO-8601, например `2026-12-07T07:00:00Z`) подменяет часы сервера только в профилях `dev`/`test`; в продакшене игнорируется.
 - Менять API: сначала `typespec/main.tsp`, затем `mise run generate`.
 
 ## Правила
