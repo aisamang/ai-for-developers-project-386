@@ -87,6 +87,19 @@ class AdminEventTypesApiTest {
   }
 
   @Test
+  void rejectsTooLongId() throws Exception {
+    mockMvc
+        .perform(create(body("\"" + "a".repeat(65) + "\"", "\"T\"", "null", "15")))
+        .andExpect(status().isBadRequest())
+        .andExpect(matchesContract())
+        .andExpect(jsonPath("$.code").value("validation_error"))
+        .andExpect(jsonPath("$.fields.id").exists());
+    mockMvc
+        .perform(create(body("\"" + "a".repeat(64) + "\"", "\"T\"", "null", "15")))
+        .andExpect(status().isCreated());
+  }
+
+  @Test
   void rejectsMissingAndTooLongTitle() throws Exception {
     mockMvc
         .perform(create("{\"id\":\"a\",\"durationMinutes\":15}"))

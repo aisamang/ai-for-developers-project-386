@@ -1,5 +1,6 @@
 package app.calendar.slot;
 
+import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
@@ -86,6 +87,22 @@ class SlotCalculatorTest {
     var slots = calculator("2026-11-30T22:00:00Z").freeSlots(15);
 
     assertThat(slots.getFirst()).isEqualTo(slot("2026-12-01T06:00:00Z", 15));
+  }
+
+  @Test
+  void isOnGridAgreesWithGeneratedSlotsAcrossTheWindow() {
+    var calc = calculator("2026-11-30T10:00:00Z");
+    Instant from = Instant.parse("2026-11-29T00:00:00Z");
+    for (int duration : new int[] {15, 30}) {
+      var expected = calc.freeSlots(duration).stream().map(Slot::startsAt).collect(toSet());
+      for (int minute = 0; minute < 17 * 24 * 60; minute += 5) {
+        Instant t = from.plusSeconds(minute * 60L);
+        assertThat(calc.isOnGrid(t, duration))
+            .as("%s/%d", t, duration)
+            .isEqualTo(expected.contains(t));
+      }
+      assertThat(calc.isOnGrid(Instant.parse("2026-12-01T06:00:30Z"), duration)).isFalse();
+    }
   }
 
   @Test

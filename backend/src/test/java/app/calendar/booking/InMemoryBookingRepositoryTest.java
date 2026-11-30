@@ -38,6 +38,17 @@ class InMemoryBookingRepositoryTest {
   }
 
   @Test
+  void betweenReturnsOnlyIntervalsOverlappingTheRange() {
+    var repo = new InMemoryBookingRepository();
+    repo.saveIfFree(booking("1", "09:00", 30));
+    repo.saveIfFree(booking("2", "10:00", 30));
+    repo.saveIfFree(booking("3", "12:00", 30));
+    var found =
+        repo.between(Instant.parse("2026-12-01T09:30:00Z"), Instant.parse("2026-12-01T12:00:00Z"));
+    assertEquals(List.of(booking("2", "10:00", 30).interval()), found);
+  }
+
+  @Test
   void onlyOneOfManyConcurrentSavesForTheSameTimeWins() throws Exception {
     ExecutorService pool = Executors.newFixedThreadPool(8);
     try {

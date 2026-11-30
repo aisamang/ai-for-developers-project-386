@@ -40,7 +40,8 @@ class InMemoryBookingRepository implements BookingRepository, BookedIntervals {
   @Override
   public List<Interval> between(Instant from, Instant to) {
     synchronized (lock) {
-      return bookings.stream().map(Booking::interval).toList();
+      Interval range = new Interval(from, to);
+      return bookings.stream().map(Booking::interval).filter(i -> i.overlaps(range)).toList();
     }
   }
 }
