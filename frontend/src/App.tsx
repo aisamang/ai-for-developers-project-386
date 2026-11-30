@@ -1,20 +1,25 @@
-import { Container, Text, Title } from '@mantine/core'
-import { useEffect, useState } from 'react'
-import { healthApiCheck } from './api'
+import { Route, Routes } from 'react-router'
+import BookConfirmedPage from './pages/BookConfirmedPage'
+import BookPage from './pages/BookPage'
+import AdminBookingsPage from './pages/admin/AdminBookingsPage'
+import AdminEventTypesPage from './pages/admin/AdminEventTypesPage'
+import AdminLayout from './pages/admin/AdminLayout'
+import CatalogPage from './pages/CatalogPage'
+import HomePage from './pages/HomePage'
+import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
-  const [status, setStatus] = useState('loading')
-
-  useEffect(() => {
-    healthApiCheck()
-      .then(({ data }) => setStatus(data?.status ?? 'error'))
-      .catch(() => setStatus('error'))
-  }, [])
-
   return (
-    <Container py="xl">
-      <Title order={1}>Календарь звонков</Title>
-      <Text>API: {status}</Text>
-    </Container>
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/book" element={<CatalogPage />} />
+      <Route path="/book/:id" element={<BookPage />} />
+      <Route path="/book/:id/confirmed" element={<BookConfirmedPage />} />
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminBookingsPage />} />
+        <Route path="event-types" element={<AdminEventTypesPage />} />
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   )
 }

@@ -4,3 +4,7 @@
 !.vscode/extensions.json
 typespec/tsp-output
 node_modules
+backend/src/main/resources/static
+backend/build
+backend/.gradle
+frontend/dist
