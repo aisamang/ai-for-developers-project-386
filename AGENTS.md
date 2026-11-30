@@ -22,3 +22,19 @@
 - Коммиты — Conventional Commits (`feat:`, `fix:`, `chore:` …); git-хук `commit-msg` (hk) отклоняет остальные.
 - Не редактировать и не удалять `.github/workflows/hexlet-check.yml`.
 - Версии инструментов менять только в `mise.toml`.
+
+## Agent skills
+
+Скиллы Мэтта Покока лежат в `.claude/skills/` (обновление: `npx skills@latest update`).
+
+### Issue tracker
+
+GitHub Issues репозитория `aisamang/ai-for-developers-project-386`, через `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Стандартные метки: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` и `docs/adr/` в корне. See `docs/agents/domain.md`.
