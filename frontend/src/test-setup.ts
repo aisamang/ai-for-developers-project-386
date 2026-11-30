@@ -1,3 +1,8 @@
+import { cleanup } from '@testing-library/react'
+import { afterEach } from 'vitest'
+
+afterEach(cleanup)
+
 // Mantine uses matchMedia and ResizeObserver, which jsdom lacks.
 window.matchMedia ??= ((query: string) => ({
   matches: false,
